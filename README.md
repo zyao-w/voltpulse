@@ -190,6 +190,6 @@ Field names are camelCase on both sides. If you change a field, change `frontend
 VoltPulse is released under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
 - You may use, modify and share it for **personal and other noncommercial purposes**, such as tracking your own car, hobby projects, study and research.
-- You may **not** use it for commercial purposes, such as offering it as a paid service or building it into a commercial product. Contact the author if you want a commercial license.
+- You may **not** use it for commercial purposes, such as offering it as a paid service or building it into a commercial product. For a commercial license, contact [wang@zyao.link](mailto:wang@zyao.link).
 
 This is a source-available license, not an OSI-approved open source license.

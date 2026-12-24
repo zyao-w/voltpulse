@@ -191,6 +191,6 @@ voltpulse-ui/
 VoltPulse 以 [PolyForm Noncommercial License 1.0.0](LICENSE) 授權。
 
 - 你可以把它用於**個人與其他非商業用途**，例如記錄自己的車、興趣專案、學習與研究，也能修改和分享。
-- **不可**用於商業用途，例如當成付費服務提供，或放進商業產品。需要商業授權請聯絡作者。
+- **不可**用於商業用途，例如當成付費服務提供，或放進商業產品。需要商業授權，請聯絡 [wang@zyao.link](mailto:wang@zyao.link)。
 
 這是「原始碼公開」授權，不是 OSI 認可的開源授權。
