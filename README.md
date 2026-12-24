@@ -2,15 +2,13 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-A personal logbook for your Tesla's charging sessions.
+A personal logbook for your electric car's charging sessions.
 
 ## What is this?
 
 Every time you charge, you type in four numbers: the odometer reading, the battery level before and after (%), and the kWh you put in. VoltPulse does the rest. It works out how much energy your car uses per 100 km, what each kilometre costs you, and how things change month by month, then shows it on neon-styled charts.
 
 You run it yourself (on your laptop or a small server), and you are the only user. Your data stays in a single SQLite file that you own.
-
-> VoltPulse is an independent hobby project and is not affiliated with or endorsed by Tesla, Inc.
 
 ![Dashboard](docs/screenshots/dashboard.jpg)
 
@@ -87,7 +85,7 @@ energy used       = (previous SOC after charging − SOC before this charge) / 1
 efficiency        = energy used / distance driven × 100        (kWh/100km)
 ```
 
-The first record uses the initial odometer and initial SOC from **Settings**. Set your battery capacity there too (Model Y Performance is about 75–78 kWh).
+The first record uses the initial odometer and initial SOC from **Settings**. Set your battery capacity there too (check your car's spec sheet; many mid-size EVs are around 75–80 kWh).
 
 ## Configuration
 
