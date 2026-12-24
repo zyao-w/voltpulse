@@ -35,7 +35,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    expires_in: int = Field(description="有效秒數")
+    expires_in: int = Field(description="Lifetime in seconds")
 
 
 class MeResponse(BaseModel):
@@ -58,7 +58,7 @@ _LOCAL_DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
 
 
 class RecordInput(CamelModel):
-    charged_at: str = Field(description="本地時間 YYYY-MM-DDTHH:mm")
+    charged_at: str = Field(description="Local time, YYYY-MM-DDTHH:mm")
     odometer_km: float = Field(ge=0)
     soc_before: float = Field(ge=0, le=100)
     soc_after: float = Field(ge=0, le=100)
@@ -72,17 +72,17 @@ class RecordInput(CamelModel):
     @classmethod
     def _valid_local_datetime(cls, v: str) -> str:
         if not _LOCAL_DT.match(v):
-            raise ValueError("格式必須為 YYYY-MM-DDTHH:mm")
+            raise ValueError("Must be in the format YYYY-MM-DDTHH:mm")
         try:
             datetime.strptime(v, "%Y-%m-%dT%H:%M")
         except ValueError as exc:
-            raise ValueError("不是有效的日期時間") from exc
+            raise ValueError("Not a valid date and time") from exc
         return v
 
     @model_validator(mode="after")
     def _soc_increases(self) -> "RecordInput":
         if self.soc_after <= self.soc_before:
-            raise ValueError("socAfter 必須高於 socBefore")
+            raise ValueError("socAfter must be higher than socBefore")
         return self
 
 

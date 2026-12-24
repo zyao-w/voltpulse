@@ -3,6 +3,7 @@ import { ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api'
 import FormField from '@/components/FormField.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -19,7 +20,7 @@ const error = ref('')
 async function submit() {
   if (busy.value) return
   if (!username.value.trim() || !password.value) {
-    error.value = '請輸入帳號與密碼'
+    error.value = t('login.missing')
     return
   }
   busy.value = true
@@ -29,7 +30,7 @@ async function submit() {
     const target = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
     await router.replace(target)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '登入失敗，請稍後再試'
+    error.value = e instanceof ApiError ? e.message : t('errors.loginFailed')
     password.value = ''
   } finally {
     busy.value = false
@@ -44,17 +45,17 @@ async function submit() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" /></svg>
         <span>VOLT<b>PULSE</b></span>
       </div>
-      <p class="sub">特斯拉充電紀錄　請先登入</p>
+      <p class="sub">{{ t('login.subtitle') }}</p>
 
-      <FormField label="帳號" :for-id="userId">
+      <FormField :label="t('login.username')" :for-id="userId">
         <input :id="userId" v-model="username" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus />
       </FormField>
-      <FormField label="密碼" :for-id="passId">
+      <FormField :label="t('login.password')" :for-id="passId">
         <input :id="passId" v-model="password" type="password" autocomplete="current-password" />
       </FormField>
 
       <p v-if="error" class="err" role="alert">{{ error }}</p>
-      <button class="btn primary" type="submit" :disabled="busy">{{ busy ? '登入中…' : '登入' }}</button>
+      <button class="btn primary" type="submit" :disabled="busy">{{ busy ? t('login.busy') : t('login.submit') }}</button>
     </form>
   </div>
 </template>

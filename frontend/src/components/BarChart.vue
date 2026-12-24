@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { BarDatum } from '@/types'
 import { niceScale, scaleTicks, textWidth, uid } from '@/utils/chart'
+import { t } from '@/i18n'
 import { fmtNum } from '@/utils/format'
 
 const props = withDefaults(
@@ -26,6 +27,8 @@ const plotW = W - PAD.l - PAD.r
 const plotH = H - PAD.t - PAD.b
 const baseY = PAD.t + plotH
 
+/** 月份太多時，每隔幾個才顯示標籤，避免擠在一起 */
+const labelStep = computed(() => Math.max(1, Math.ceil(props.data.length / 12)))
 const hasData = computed(() => props.data.some((d) => d.value > 0))
 const scale = computed(() => niceScale(0, Math.max(0, ...props.data.map((d) => d.value))))
 const ticks = computed(() => scaleTicks(scale.value))
@@ -69,7 +72,9 @@ const tip = computed(() => {
           <line :x1="PAD.l" :x2="W - PAD.r" :y1="yAt(t)" :y2="yAt(t)" />
           <text :x="PAD.l - 8" :y="yAt(t) + 4" text-anchor="end">{{ tickText(t) }}</text>
         </g>
-        <text v-for="(d, i) in data" :key="i" :x="PAD.l + slot * (i + 0.5)" :y="H - 10" text-anchor="middle">{{ d.label }}</text>
+        <template v-for="(d, i) in data" :key="i">
+          <text v-if="i % labelStep === 0" :x="PAD.l + slot * (i + 0.5)" :y="H - 10" text-anchor="middle">{{ d.label }}</text>
+        </template>
       </g>
 
       <g v-if="hasData">
@@ -99,7 +104,7 @@ const tip = computed(() => {
           >{{ fmt(d.value) }}</text>
         </g>
       </g>
-      <text v-else :x="W / 2" :y="H / 2" text-anchor="middle" class="empty">尚無資料</text>
+      <text v-else :x="W / 2" :y="H / 2" text-anchor="middle" class="empty">{{ t('charts.noData') }}</text>
 
       <g v-if="tip" :transform="`translate(${tip.x},${tip.y})`" class="tip">
         <rect :width="tip.w" height="42" rx="8" />

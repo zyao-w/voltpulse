@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { uid } from '@/utils/chart'
 
 const props = defineProps<{ value: number; label?: string; size?: number }>()
@@ -17,7 +18,7 @@ const color = computed(() => (pct.value >= 60 ? '#00e599' : pct.value >= 30 ? '#
 
 <template>
   <div class="ring" :style="{ width: `${size ?? 150}px` }">
-    <svg viewBox="0 0 130 130" role="img" :aria-label="`${label ?? 'SOC'} ${pct}%`">
+    <svg viewBox="0 0 130 130" role="img" :aria-label="`${label ?? t('dashboard.latestSoc')} ${pct}%`">
       <defs>
         <filter :id="`${id}-glow`" x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="3" result="b" />

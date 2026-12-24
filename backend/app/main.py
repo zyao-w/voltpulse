@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import Settings
+from app.i18n import LanguageMiddleware
 from app.database import build_engine, build_session_factory
 from app.models import Base
 from app.routers import auth, data, records, settings as settings_router
@@ -24,7 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="VoltPulse API",
         version="1.0.0",
-        description="特斯拉充電紀錄後端。除了 /api/health 與 /api/auth/login 之外，所有端點都需要 `Authorization: Bearer <token>`。",
+        description="Charging log backend. Every endpoint except /api/health and /api/auth/login requires `Authorization: Bearer <token>`.",
         docs_url="/docs" if settings.enable_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if settings.enable_docs else None,
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.login_max_attempts, settings.login_lock_seconds, enabled=settings.login_throttle_enabled
     )
 
+    app.add_middleware(LanguageMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -44,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
     )
 
-    @app.get("/api/health", tags=["system"], summary="健康檢查")
+    @app.get("/api/health", tags=["system"], summary="Health check")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 

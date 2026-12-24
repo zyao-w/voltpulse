@@ -1,4 +1,5 @@
 import type {
+  AnalyticsPeriod,
   AnalyticsSummary,
   ChargeTypeStat,
   ChargingRecord,
@@ -147,36 +148,93 @@ export function buildDashboardSummary(
   }
 }
 
+function monthStat(
+  enriched: readonly EnrichedRecord[],
+  d: Date,
+  locale: string,
+  withYear: boolean,
+): MonthlyStat {
+  const month = monthKeyOfDate(d)
+  const recs = enriched.filter((r) => monthKeyOf(r.chargedAt) === month)
+  return {
+    month,
+    // 同一年內只顯示月份（zh-TW「12月」、en「Dec」）；跨年時改成「26/12」避免混淆
+    label: withYear
+      ? `${String(d.getFullYear()).slice(2)}/${String(d.getMonth() + 1).padStart(2, '0')}`
+      : new Intl.DateTimeFormat(locale, { month: 'short' }).format(d),
+    distanceKm: sum(recs.map((r) => r.metrics.intervalKm)),
+    energyKwh: sum(recs.map((r) => r.energyKwh)),
+    costNtd: sum(recs.map((r) => r.costNtd ?? 0)),
+    efficiency: weightedEfficiency(recs),
+    chargeCount: recs.length,
+  }
+}
+
 /** 最近 `count` 個月（含本月）的逐月統計，沒有資料的月份補 0 */
 export function buildMonthlyStats(
   enriched: readonly EnrichedRecord[],
   count: number,
   now: Date = new Date(),
+  locale = 'zh-TW',
 ): MonthlyStat[] {
   const result: MonthlyStat[] = []
   for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const month = monthKeyOfDate(d)
-    const recs = enriched.filter((r) => monthKeyOf(r.chargedAt) === month)
-    result.push({
-      month,
-      label: `${d.getMonth() + 1}月`,
-      distanceKm: sum(recs.map((r) => r.metrics.intervalKm)),
-      energyKwh: sum(recs.map((r) => r.energyKwh)),
-      costNtd: sum(recs.map((r) => r.costNtd ?? 0)),
-      efficiency: weightedEfficiency(recs),
-      chargeCount: recs.length,
-    })
+    result.push(monthStat(enriched, new Date(now.getFullYear(), now.getMonth() - i, 1), locale, false))
   }
   return result
 }
 
-export function buildAnalytics(
+/** 依期間篩選紀錄：今年、去年（以充電日期的年份為準）或全部 */
+export function filterByPeriod(
   enriched: readonly EnrichedRecord[],
-  settings: VehicleSettings,
-): AnalyticsSummary {
-  const latestOdo = enriched.at(-1)?.odometerKm ?? settings.initialOdometerKm
-  const totalDistanceKm = Math.max(0, latestOdo - settings.initialOdometerKm)
+  period: AnalyticsPeriod,
+  now: Date = new Date(),
+): EnrichedRecord[] {
+  if (period === 'all') return [...enriched]
+  const year = now.getFullYear() - (period === 'lastYear' ? 1 : 0)
+  return enriched.filter((r) => r.chargedAt.startsWith(`${year}-`))
+}
+
+/**
+ * 圖表用的逐月統計。
+ * - 今年：1 月到本月
+ * - 去年：1–12 月
+ * - 全部：從第一筆紀錄的月份到本月（至少 6 個月，跨年時標籤帶年份）
+ */
+export function buildPeriodMonthlyStats(
+  all: readonly EnrichedRecord[],
+  period: AnalyticsPeriod,
+  now: Date = new Date(),
+  locale = 'zh-TW',
+): MonthlyStat[] {
+  let start: Date
+  let end: Date
+  if (period === 'thisYear') {
+    start = new Date(now.getFullYear(), 0, 1)
+    end = new Date(now.getFullYear(), now.getMonth(), 1)
+  } else if (period === 'lastYear') {
+    start = new Date(now.getFullYear() - 1, 0, 1)
+    end = new Date(now.getFullYear() - 1, 11, 1)
+  } else {
+    const first = all[0]
+    const firstYear = first ? Number(first.chargedAt.slice(0, 4)) : now.getFullYear()
+    const firstMonth = first ? Number(first.chargedAt.slice(5, 7)) - 1 : now.getMonth()
+    end = new Date(now.getFullYear(), now.getMonth(), 1)
+    start = new Date(firstYear, firstMonth, 1)
+    const minStart = new Date(end.getFullYear(), end.getMonth() - 5, 1)
+    if (start > minStart) start = minStart
+  }
+  const withYear = period === 'all' && start.getFullYear() !== end.getFullYear()
+  const result: MonthlyStat[] = []
+  for (let d = new Date(start); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    result.push(monthStat(all, d, locale, withYear))
+  }
+  return result
+}
+
+/** 傳入的紀錄（通常已依期間篩選）的統計。里程以各區間里程加總，與逐月統計一致。 */
+export function buildAnalytics(enriched: readonly EnrichedRecord[]): AnalyticsSummary {
+  const totalDistanceKm = sum(enriched.map((r) => r.metrics.intervalKm))
   const withCost = enriched.filter((r) => r.costNtd != null)
   const costSum = sum(withCost.map((r) => r.costNtd ?? 0))
   const costEnergy = sum(withCost.map((r) => r.energyKwh))

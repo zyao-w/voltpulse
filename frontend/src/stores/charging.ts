@@ -9,14 +9,13 @@ import type {
   VehicleSettings,
 } from '@/types'
 import {
-  buildAnalytics,
-  buildChargeTypeStats,
   buildDashboardSummary,
   buildMonthlyStats,
   enrichRecords,
   sortRecords,
 } from '@/utils/calc'
 import { DEFAULT_SETTINGS } from '@/utils/constants'
+import { currentLocale, t } from '@/i18n'
 import { generateDemoData } from '@/utils/demo'
 
 /** 資料來源是後端 API；這個 store 只在記憶體中保存最近一次從伺服器取得的內容。 */
@@ -32,10 +31,7 @@ export const useChargingStore = defineStore('charging', () => {
   /** 含衍生數值（舊 → 新） */
   const enriched = computed<EnrichedRecord[]>(() => enrichRecords(records.value, settings.value))
   const summary = computed(() => buildDashboardSummary(enriched.value, settings.value))
-  const monthly6 = computed(() => buildMonthlyStats(enriched.value, 6))
-  const monthly12 = computed(() => buildMonthlyStats(enriched.value, 12))
-  const analytics = computed(() => buildAnalytics(enriched.value, settings.value))
-  const chargeTypeStats = computed(() => buildChargeTypeStats(enriched.value))
+  const monthly6 = computed(() => buildMonthlyStats(enriched.value, 6, new Date(), currentLocale()))
   const locations = computed(() =>
     [...new Set(records.value.map((r) => r.location).filter(Boolean))].sort(),
   )
@@ -51,7 +47,7 @@ export const useChargingStore = defineStore('charging', () => {
       records.value = r
       loaded.value = true
     } catch (e) {
-      loadError.value = e instanceof ApiError ? e.message : '載入資料失敗'
+      loadError.value = e instanceof ApiError ? e.message : t('errors.loadFailed')
     } finally {
       loading.value = false
     }
@@ -115,7 +111,7 @@ export const useChargingStore = defineStore('charging', () => {
   }
 
   async function loadDemo(): Promise<void> {
-    await importState(generateDemoData())
+    await importState(generateDemoData(new Date(), currentLocale()))
   }
 
   async function resetAll(): Promise<void> {
@@ -139,9 +135,6 @@ export const useChargingStore = defineStore('charging', () => {
     enriched,
     summary,
     monthly6,
-    monthly12,
-    analytics,
-    chargeTypeStats,
     locations,
     load,
     ensureLoaded,

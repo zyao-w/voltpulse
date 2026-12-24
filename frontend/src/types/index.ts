@@ -167,6 +167,9 @@ export interface DashboardSummary {
   latestChargedAt: LocalDateTimeString | null
 }
 
+/** Analytics 的期間篩選 */
+export type AnalyticsPeriod = 'thisYear' | 'lastYear' | 'all'
+
 /** 單月統計 */
 export interface MonthlyStat {
   month: MonthKey

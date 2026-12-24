@@ -13,14 +13,22 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-const LOCATIONS: Record<ChargeType, string[]> = {
-  supercharger: ['台北內湖 Supercharger', '新竹竹北 Supercharger', '台中烏日 Supercharger'],
-  public_ac: ['公司停車場', '社區車位', '百貨公司停車場'],
-  public_dc: ['國道服務區 DC', '台南高鐵站 DC'],
+const LOCATIONS: Record<'en' | 'zh-TW', Record<ChargeType, string[]>> = {
+  'zh-TW': {
+    supercharger: ['台北內湖 Supercharger', '新竹竹北 Supercharger', '台中烏日 Supercharger'],
+    public_ac: ['公司停車場', '社區車位', '百貨公司停車場'],
+    public_dc: ['國道服務區 DC', '台南高鐵站 DC'],
+  },
+  en: {
+    supercharger: ['Taipei Neihu Supercharger', 'Hsinchu Zhubei Supercharger', 'Taichung Wuri Supercharger'],
+    public_ac: ['Office car park', 'Home parking space', 'Shopping mall car park'],
+    public_dc: ['Highway service area DC', 'Tainan HSR station DC'],
+  },
 }
+const NOTES = { 'zh-TW': '出遊途中補電', en: 'Top-up on a day trip' } as const
 
 /** 產生最近約 5 個月的範例資料 */
-export function generateDemoData(now: Date = new Date()): PersistedState {
+export function generateDemoData(now: Date = new Date(), locale: 'en' | 'zh-TW' = 'zh-TW'): PersistedState {
   const rand = mulberry32(20241223)
   const capacity = 78
   const settings = {
@@ -62,7 +70,7 @@ export function generateDemoData(now: Date = new Date()): PersistedState {
         : chargeType === 'public_dc'
           ? 8 + rand() * 3
           : 5.5 + rand() * 2
-    const spots = LOCATIONS[chargeType]
+    const spots = LOCATIONS[locale][chargeType]
     const stamp = date.toISOString()
 
     records.push({
@@ -75,7 +83,7 @@ export function generateDemoData(now: Date = new Date()): PersistedState {
       costNtd: i === 4 ? null : Math.round(energyKwh * rate),
       chargeType,
       location: spots[Math.floor(rand() * spots.length)] ?? '',
-      note: i % 6 === 0 ? '出遊途中補電' : '',
+      note: i % 6 === 0 ? NOTES[locale] : '',
       createdAt: stamp,
       updatedAt: stamp,
     })

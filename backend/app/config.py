@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     @classmethod
     def _secret_long_enough(cls, v: SecretStr) -> SecretStr:
         if len(v.get_secret_value()) < 32:
-            raise ValueError("JWT_SECRET 至少需要 32 個字元")
+            raise ValueError("JWT_SECRET must be at least 32 characters")
         return v
 
     @property

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{ before: number; after: number }>()
 
@@ -9,7 +10,7 @@ const ticks = [0, 25, 50, 80, 100]
 </script>
 
 <template>
-  <div class="socbar" role="img" :aria-label="`充電前 ${before}%，充電後 ${after}%，本次充入 ${gained}%`">
+  <div class="socbar" role="img" :aria-label="t('socBar.aria', { before, after, gained })">
     <div class="track">
       <div class="base" :style="{ width: `${base}%` }" />
       <div v-if="gained > 0" class="gain" :style="{ left: `${before}%`, width: `${gained}%` }">
@@ -21,9 +22,9 @@ const ticks = [0, 25, 50, 80, 100]
       <span v-for="t in ticks" :key="t" :class="{ end: t === 100 }" :style="{ left: `${t}%` }">{{ t }}%</span>
     </div>
     <div class="legend">
-      <span><i class="d-base" />充電前 {{ before }}%</span>
-      <span><i class="d-gain" />本次充入 +{{ gained }}%</span>
-      <span><i class="d-limit" />80% 建議日常上限</span>
+      <span><i class="d-base" />{{ t('socBar.before', { value: before }) }}</span>
+      <span><i class="d-gain" />{{ t('socBar.gained', { value: gained }) }}</span>
+      <span><i class="d-limit" />{{ t('socBar.limit') }}</span>
     </div>
   </div>
 </template>

@@ -20,6 +20,7 @@ You run it yourself (on your laptop or a small server), and you are the only use
 - **Analytics.** 12-month trends, best and worst efficiency, charge-type share and price comparison.
 - **Private by design.** Single user. The username and password live in environment variables, and every API call needs a Bearer token. Login attempts are rate-limited.
 - **Your data, portable.** Export everything to JSON, import it back, or load demo data to try the app.
+- **Two languages.** English and Traditional Chinese, switchable in Settings. The choice is remembered per browser, and the first visit follows your browser's language. API error messages follow it too.
 - **Responsive.** Works on desktop and phone, with hand-drawn SVG charts and no chart library.
 
 | History | Analytics |
@@ -159,6 +160,8 @@ All endpoints live under `/api`. Everything except `health` and `auth/login` req
 | DELETE | `/records` | Delete all records |
 | GET | `/data/export` | Export settings and records |
 | PUT | `/data/import` | Replace all data with the given JSON |
+
+Send an `Accept-Language` header (`en` or `zh-TW`) to get error messages in that language; the frontend does this for you.
 
 The server validates every record: SOC between 0 and 100 with `socAfter > socBefore`, `energyKwh > 0`, and an odometer value that sits between the previous and next record. Errors come back as HTTP 422 in FastAPI's standard format.
 

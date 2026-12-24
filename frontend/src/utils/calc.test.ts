@@ -4,6 +4,8 @@ import {
   buildAnalytics,
   buildDashboardSummary,
   buildMonthlyStats,
+  buildPeriodMonthlyStats,
+  filterByPeriod,
   calcDrive,
   enrichRecords,
   findNeighbors,
@@ -91,7 +93,7 @@ describe('enrichRecords / summaries', () => {
   })
 
   it('finds efficiency extremes', () => {
-    const a = buildAnalytics(enriched, settings)
+    const a = buildAnalytics(enriched)
     expect(a.maxEfficiency?.recordId).toBe('a')
     expect(a.minEfficiency?.recordId).toBe('b')
     expect(a.avgCostPerKwh).toBeCloseTo(10, 5)
@@ -136,5 +138,47 @@ describe('validateDraft', () => {
   it('requires odometer, energy and charge type', () => {
     const e = validateDraft({ ...draft, odometerKm: null, energyKwh: null, chargeType: null }, ctx)
     expect(Object.keys(e).sort()).toEqual(['chargeType', 'energyKwh', 'odometerKm'])
+  })
+})
+
+describe('period filtering', () => {
+  const settings2: VehicleSettings = { ...settings, initialOdometerKm: 1000, initialSocPercent: 80 }
+  const recs = enrichRecords(
+    [
+      rec({ id: 'a', chargedAt: '2025-03-01T10:00', odometerKm: 1200, socBefore: 30, socAfter: 80 }),
+      rec({ id: 'b', chargedAt: '2025-11-20T10:00', odometerKm: 2000, socBefore: 30, socAfter: 80 }),
+      rec({ id: 'c', chargedAt: '2026-02-10T10:00', odometerKm: 2500, socBefore: 30, socAfter: 80 }),
+    ],
+    settings2,
+  )
+  const now = new Date(2026, 3, 15)
+
+  it('filters by calendar year', () => {
+    expect(filterByPeriod(recs, 'thisYear', now).map((r) => r.id)).toEqual(['c'])
+    expect(filterByPeriod(recs, 'lastYear', now).map((r) => r.id)).toEqual(['a', 'b'])
+    expect(filterByPeriod(recs, 'all', now).map((r) => r.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('period totals add up to the all-time totals', () => {
+    const all = buildAnalytics(recs)
+    const parts = buildAnalytics(filterByPeriod(recs, 'lastYear', now)).totalDistanceKm + buildAnalytics(filterByPeriod(recs, 'thisYear', now)).totalDistanceKm
+    expect(all.totalDistanceKm).toBe(1500)
+    expect(parts).toBe(all.totalDistanceKm)
+  })
+
+  it('builds the month range for each period', () => {
+    const m = (p: 'thisYear' | 'lastYear' | 'all') => buildPeriodMonthlyStats(recs, p, now, 'en')
+    expect(m('thisYear').map((x) => x.month)).toEqual(['2026-01', '2026-02', '2026-03', '2026-04'])
+    expect(m('lastYear')).toHaveLength(12)
+    expect(m('lastYear')[0]!.label).toBe('Jan')
+    const all = m('all')
+    expect(all[0]!.month).toBe('2025-03')
+    expect(all.at(-1)!.month).toBe('2026-04')
+    expect(all[0]!.label).toBe('25/03') // 跨年時帶年份
+  })
+
+  it('shows at least six months for "all" when the data is recent', () => {
+    const only = enrichRecords([rec({ id: 'x', chargedAt: '2026-04-02T10:00', odometerKm: 1100 })], settings2)
+    expect(buildPeriodMonthlyStats(only, 'all', now, 'en')).toHaveLength(6)
   })
 })

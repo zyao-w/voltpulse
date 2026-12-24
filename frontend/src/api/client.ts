@@ -1,3 +1,4 @@
+import { currentLocale, t } from '@/i18n'
 import type { ApiFieldErrors } from '@/types'
 
 /** 後端位置。開發時走 Vite proxy（/api），部署到不同網域時設 VITE_API_BASE_URL。 */
@@ -61,7 +62,7 @@ export function parseErrorDetail(detail: unknown, fallback: string): { message: 
       const msg = (item.msg ?? '').replace(/^Value error, /, '')
       const field = item.loc && item.loc.length > 1 ? String(item.loc[item.loc.length - 1]) : ''
       if (field && !(field in fieldErrors)) fieldErrors[field] = msg
-      if (!message) message = field ? `${field}：${msg}` : msg
+      if (!message) message = field ? `${field}: ${msg}` : msg
     }
     return { message: message || fallback, fieldErrors }
   }
@@ -78,7 +79,8 @@ interface RequestOptions {
 
 export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   const { body, auth = true } = options
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // Accept-Language 讓後端以同一種語言回傳錯誤訊息
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLocale() }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = auth ? tokenStorage.get() : null
   if (token) headers.Authorization = `Bearer ${token}`
@@ -91,7 +93,7 @@ export async function request<T>(method: string, path: string, options: RequestO
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, '無法連線到伺服器，請確認後端是否已啟動')
+    throw new ApiError(0, t('errors.network'))
   }
 
   if (res.status === 204) return undefined as T
@@ -105,7 +107,7 @@ export async function request<T>(method: string, path: string, options: RequestO
 
   if (!res.ok) {
     const detail = (payload as { detail?: unknown } | null)?.detail
-    const { message, fieldErrors } = parseErrorDetail(detail, `請求失敗（${res.status}）`)
+    const { message, fieldErrors } = parseErrorDetail(detail, t('errors.requestFailed', { status: res.status }))
     if (res.status === 401 && auth) unauthorizedHandler?.()
     throw new ApiError(res.status, message, fieldErrors)
   }

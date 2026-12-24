@@ -11,8 +11,9 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import Settings
+from app.i18n import msg
 
-bearer_scheme = HTTPBearer(auto_error=False, description="先呼叫 POST /api/auth/login 取得 access_token")
+bearer_scheme = HTTPBearer(auto_error=False, description="Call POST /api/auth/login first to get an access_token")
 
 
 def client_ip(request: Request, header_name: str = "") -> str:
@@ -46,10 +47,10 @@ def create_access_token(settings: Settings, username: str) -> tuple[str, int]:
     return token, int(expires.total_seconds())
 
 
-def _unauthorized(detail: str = "未登入或憑證無效") -> HTTPException:
+def _unauthorized(key: str = "auth.unauthorized") -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail=detail,
+        detail=msg(key),
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -69,7 +70,7 @@ def get_current_user(
             options={"require": ["exp", "sub"]},
         )
     except jwt.ExpiredSignatureError:
-        raise _unauthorized("登入已過期，請重新登入") from None
+        raise _unauthorized("auth.expired") from None
     except jwt.InvalidTokenError:
         raise _unauthorized() from None
     # 帳號被改掉後，舊 token 立即失效
@@ -106,7 +107,7 @@ class LoginThrottle:
                 retry = max(1, int(self.lock_seconds - (now - recent[0])))
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="登入失敗次數過多，請稍後再試",
+                    detail=msg("auth.too_many_attempts"),
                     headers={"Retry-After": str(retry)},
                 )
 

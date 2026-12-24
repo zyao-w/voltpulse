@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
+import { t } from '@/i18n'
 
 defineProps<{ title: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -17,7 +18,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="dialog" role="dialog" aria-modal="true" :aria-label="title">
         <header class="dlg-head">
           <h3>{{ title }}</h3>
-          <button class="icon-btn" type="button" aria-label="關閉" @click="emit('close')">✕</button>
+          <button class="icon-btn" type="button" :aria-label="t('common.close')" @click="emit('close')">✕</button>
         </header>
         <div class="dlg-body"><slot /></div>
         <footer v-if="$slots.footer" class="dlg-foot"><slot name="footer" /></footer>

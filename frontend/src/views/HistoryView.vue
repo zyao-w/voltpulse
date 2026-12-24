@@ -7,6 +7,7 @@ import Modal from '@/components/Modal.vue'
 import { useChargingStore } from '@/stores/charging'
 import type { EnrichedRecord, HistoryQuery } from '@/types'
 import { CHARGE_TYPES, CHARGE_TYPE_MAP } from '@/utils/constants'
+import { t } from '@/i18n'
 import { fmtDateShort, fmtDateTime, fmtMoney, fmtNum } from '@/utils/format'
 
 const store = useChargingStore()
@@ -51,7 +52,7 @@ async function confirmDelete() {
     await store.removeRecord(target.id)
     toDelete.value = null
   } catch (e) {
-    deleteError.value = e instanceof ApiError ? e.message : '刪除失敗，請稍後再試'
+    deleteError.value = e instanceof ApiError ? e.message : t('errors.deleteFailed')
   } finally {
     deleting.value = false
   }
@@ -63,14 +64,14 @@ async function confirmDelete() {
     <div class="page-title">
       <div>
         <h1>HISTORY</h1>
-        <p>共 {{ store.records.length }} 筆充電紀錄</p>
+        <p>{{ t('history.count', { count: store.records.length }, store.records.length) }}</p>
       </div>
-      <RouterLink to="/add" class="btn primary">＋ 新增充電紀錄</RouterLink>
+      <RouterLink to="/add" class="btn primary">{{ t('common.addRecord') }}</RouterLink>
     </div>
 
     <div class="toolbar">
-      <div class="filters" role="group" aria-label="依充電類型篩選">
-        <button class="pill" :class="{ on: query.type === 'all' }" type="button" @click="query.type = 'all'">全部</button>
+      <div class="filters" role="group" :aria-label="t('history.filterAria')">
+        <button class="pill" :class="{ on: query.type === 'all' }" type="button" @click="query.type = 'all'">{{ t('common.all') }}</button>
         <button
           v-for="t in CHARGE_TYPES"
           :key="t.value"
@@ -82,15 +83,15 @@ async function confirmDelete() {
         >{{ t.shortLabel }}</button>
       </div>
       <button class="btn small ghost" type="button" @click="query.sort = query.sort === 'desc' ? 'asc' : 'desc'">
-        日期 {{ query.sort === 'desc' ? '新 → 舊 ↓' : '舊 → 新 ↑' }}
+        {{ query.sort === 'desc' ? t('history.sortDesc') : t('history.sortAsc') }}
       </button>
     </div>
 
     <div v-if="store.records.length === 0" class="empty-state">
-      <h3>還沒有充電紀錄</h3>
+      <h3>{{ t('history.emptyTitle') }}</h3>
       <RouterLink to="/add" class="btn primary">＋ 新增充電紀錄</RouterLink>
     </div>
-    <div v-else-if="list.length === 0" class="empty-state"><h3>沒有符合條件的紀錄</h3></div>
+    <div v-else-if="list.length === 0" class="empty-state"><h3>{{ t('history.noMatch') }}</h3></div>
 
     <TransitionGroup v-else name="list" tag="div" class="list">
       <article v-for="r in list" :id="`rec-${r.id}`" :key="r.id" class="rec" :class="{ hl: r.id === highlightId }" :style="{ '--c': CHARGE_TYPE_MAP[r.chargeType].color }">
@@ -101,49 +102,49 @@ async function confirmDelete() {
           <span class="cost">{{ fmtMoney(r.costNtd) }}</span>
         </div>
         <dl class="rec-grid">
-          <div><dt>總里程</dt><dd>{{ fmtNum(r.odometerKm) }} km</dd></div>
-          <div><dt>區間里程</dt><dd>{{ fmtNum(r.metrics.intervalKm, 1) }} km</dd></div>
+          <div><dt>{{ t('history.odometer') }}</dt><dd>{{ fmtNum(r.odometerKm) }} km</dd></div>
+          <div><dt>{{ t('history.interval') }}</dt><dd>{{ fmtNum(r.metrics.intervalKm, 1) }} km</dd></div>
           <div><dt>SOC</dt><dd>{{ r.socBefore }}% → {{ r.socAfter }}%</dd></div>
-          <div><dt>充入電量</dt><dd>{{ fmtNum(r.energyKwh, 1) }} kWh</dd></div>
-          <div><dt>能耗</dt><dd class="eff">{{ fmtNum(r.metrics.efficiencyKwhPer100Km, 2) }}<small v-if="r.metrics.efficiencyKwhPer100Km != null"> kWh/100km</small></dd></div>
+          <div><dt>{{ t('history.energy') }}</dt><dd>{{ fmtNum(r.energyKwh, 1) }} kWh</dd></div>
+          <div><dt>{{ t('history.efficiency') }}</dt><dd class="eff">{{ fmtNum(r.metrics.efficiencyKwhPer100Km, 2) }}<small v-if="r.metrics.efficiencyKwhPer100Km != null"> kWh/100km</small></dd></div>
         </dl>
         <div class="rec-actions">
-          <button class="btn small ghost" type="button" @click="selected = r">詳細</button>
-          <button class="btn small" type="button" @click="edit(r)">編輯</button>
-          <button class="btn small danger" type="button" @click="askDelete(r)">刪除</button>
+          <button class="btn small ghost" type="button" @click="selected = r">{{ t('common.details') }}</button>
+          <button class="btn small" type="button" @click="edit(r)">{{ t('common.edit') }}</button>
+          <button class="btn small danger" type="button" @click="askDelete(r)">{{ t('common.delete') }}</button>
         </div>
       </article>
     </TransitionGroup>
 
-    <Modal v-if="selected" title="充電紀錄詳細" @close="selected = null">
+    <Modal v-if="selected" :title="t('history.detailTitle')" @close="selected = null">
       <dl class="detail">
-        <div><dt>日期時間</dt><dd>{{ fmtDateTime(selected.chargedAt) }}</dd></div>
-        <div><dt>充電類型</dt><dd><ChargeTypeBadge :type="selected.chargeType" /> {{ CHARGE_TYPE_MAP[selected.chargeType].label }}</dd></div>
-        <div><dt>充電地點</dt><dd>{{ selected.location || '—' }}</dd></div>
-        <div><dt>目前總里程</dt><dd>{{ fmtNum(selected.odometerKm) }} km</dd></div>
-        <div><dt>上一筆里程</dt><dd>{{ fmtNum(selected.metrics.previousOdometerKm) }} km</dd></div>
-        <div><dt>區間行駛里程</dt><dd>{{ fmtNum(selected.metrics.intervalKm, 1) }} km</dd></div>
-        <div><dt>SOC（充電前 → 後）</dt><dd>{{ selected.socBefore }}% → {{ selected.socAfter }}%（+{{ selected.metrics.socGained }}）</dd></div>
-        <div><dt>上次充電後 SOC</dt><dd>{{ selected.metrics.previousSocAfter }}%</dd></div>
-        <div><dt>SOC 推估耗電</dt><dd>{{ fmtNum(selected.metrics.consumedKwh, 1) }} kWh</dd></div>
-        <div><dt>平均能耗</dt><dd>{{ fmtNum(selected.metrics.efficiencyKwhPer100Km, 2) }} kWh/100km</dd></div>
-        <div><dt>充電輸入電量</dt><dd>{{ fmtNum(selected.energyKwh, 1) }} kWh</dd></div>
-        <div><dt>充電費用</dt><dd>{{ fmtMoney(selected.costNtd) }}</dd></div>
-        <div><dt>電價</dt><dd>{{ selected.metrics.costPerKwh == null ? '—' : `NT$${fmtNum(selected.metrics.costPerKwh, 2)}/kWh` }}</dd></div>
-        <div class="wide"><dt>備註</dt><dd>{{ selected.note || '—' }}</dd></div>
+        <div><dt>{{ t('history.dateTime') }}</dt><dd>{{ fmtDateTime(selected.chargedAt) }}</dd></div>
+        <div><dt>{{ t('history.chargeType') }}</dt><dd><ChargeTypeBadge :type="selected.chargeType" /> {{ CHARGE_TYPE_MAP[selected.chargeType].label }}</dd></div>
+        <div><dt>{{ t('history.location') }}</dt><dd>{{ selected.location || '—' }}</dd></div>
+        <div><dt>{{ t('history.currentOdometer') }}</dt><dd>{{ fmtNum(selected.odometerKm) }} km</dd></div>
+        <div><dt>{{ t('history.previousOdometer') }}</dt><dd>{{ fmtNum(selected.metrics.previousOdometerKm) }} km</dd></div>
+        <div><dt>{{ t('history.intervalDistance') }}</dt><dd>{{ fmtNum(selected.metrics.intervalKm, 1) }} km</dd></div>
+        <div><dt>{{ t('history.socRange') }}</dt><dd>{{ selected.socBefore }}% → {{ selected.socAfter }}% (+{{ selected.metrics.socGained }})</dd></div>
+        <div><dt>{{ t('history.previousSoc') }}</dt><dd>{{ selected.metrics.previousSocAfter }}%</dd></div>
+        <div><dt>{{ t('history.consumed') }}</dt><dd>{{ fmtNum(selected.metrics.consumedKwh, 1) }} kWh</dd></div>
+        <div><dt>{{ t('history.avgEfficiency') }}</dt><dd>{{ fmtNum(selected.metrics.efficiencyKwhPer100Km, 2) }} kWh/100km</dd></div>
+        <div><dt>{{ t('history.energyInput') }}</dt><dd>{{ fmtNum(selected.energyKwh, 1) }} kWh</dd></div>
+        <div><dt>{{ t('history.costLabel') }}</dt><dd>{{ fmtMoney(selected.costNtd) }}</dd></div>
+        <div><dt>{{ t('history.price') }}</dt><dd>{{ selected.metrics.costPerKwh == null ? '—' : `NT$${fmtNum(selected.metrics.costPerKwh, 2)}/kWh` }}</dd></div>
+        <div class="wide"><dt>{{ t('history.note') }}</dt><dd>{{ selected.note || '—' }}</dd></div>
       </dl>
       <template #footer>
-        <button class="btn danger" type="button" @click="askDelete(selected)">刪除</button>
-        <button class="btn primary" type="button" @click="edit(selected)">編輯</button>
+        <button class="btn danger" type="button" @click="askDelete(selected)">{{ t('common.delete') }}</button>
+        <button class="btn primary" type="button" @click="edit(selected)">{{ t('common.edit') }}</button>
       </template>
     </Modal>
 
-    <Modal v-if="toDelete" title="刪除紀錄" @close="toDelete = null">
-      <p class="confirm">確定要刪除 {{ fmtDateTime(toDelete.chargedAt) }}（{{ fmtNum(toDelete.odometerKm) }} km）這筆紀錄嗎？此動作無法復原。</p>
+    <Modal v-if="toDelete" :title="t('history.deleteTitle')" @close="toDelete = null">
+      <p class="confirm">{{ t('history.deleteConfirm', { at: fmtDateTime(toDelete.chargedAt), odo: fmtNum(toDelete.odometerKm) }) }}</p>
       <p v-if="deleteError" class="del-err" role="alert">{{ deleteError }}</p>
       <template #footer>
-        <button class="btn ghost" type="button" @click="toDelete = null">取消</button>
-        <button class="btn danger" type="button" :disabled="deleting" @click="confirmDelete">{{ deleting ? '刪除中…' : '確認刪除' }}</button>
+        <button class="btn ghost" type="button" @click="toDelete = null">{{ t('common.cancel') }}</button>
+        <button class="btn danger" type="button" :disabled="deleting" @click="confirmDelete">{{ deleting ? t('history.deleting') : t('history.confirmDelete') }}</button>
       </template>
     </Modal>
   </div>

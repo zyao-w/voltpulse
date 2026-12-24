@@ -13,6 +13,7 @@ import SocField from '@/components/SocField.vue'
 import { useChargingStore } from '@/stores/charging'
 import type { ChargingRecordDraft, RecordFormErrors, RecordPreview } from '@/types'
 import { calcDrive, findNeighbors, round } from '@/utils/calc'
+import { t } from '@/i18n'
 import { fmtNum, toLocalInput } from '@/utils/format'
 import { draftToInput, validateDraft } from '@/utils/validation'
 
@@ -106,14 +107,14 @@ const preview = computed<RecordPreview>(() => {
 })
 
 const socWarning = computed(() =>
-  prevSoc.value <= draft.socBefore ? '充電前 SOC 不低於上次充電後 SOC，無法推估耗電與能耗。' : '',
+  prevSoc.value <= draft.socBefore ? t('add.socWarning') : '',
 )
 const energyWarning = computed(() => {
   const est = preview.value.estimatedChargedKwh
   if (draft.energyKwh == null || est == null || est <= 0) return ''
   const ratio = draft.energyKwh / est
   return ratio < 0.85 || ratio > 1.4
-    ? `輸入電量與 SOC 差推估值（約 ${fmtNum(est, 1)} kWh）差異較大，請確認。`
+    ? t('add.energyWarning', { value: fmtNum(est, 1) })
     : ''
 })
 
@@ -147,91 +148,91 @@ async function submit() {
   <div>
     <div class="page-title">
       <div>
-        <h1>{{ isEdit ? 'EDIT RECORD' : 'NEW CHARGE' }}</h1>
+        <h1>{{ isEdit ? t('add.titleEdit') : t('add.titleNew') }}</h1>
       </div>
     </div>
 
     <form class="layout" novalidate @submit.prevent="submit">
       <div class="col-form">
-        <NeonCard title="A · 基本資訊">
+        <NeonCard :title="t('add.sectionA')">
           <div class="fields two">
-            <FormField label="充電日期時間" :for-id="dateId" required :error="errors.chargedAt">
+            <FormField :label="t('add.chargedAt')" :for-id="dateId" required :error="errors.chargedAt">
               <input :id="dateId" v-model="draft.chargedAt" type="datetime-local" />
             </FormField>
-            <NumberField v-model="draft.odometerKm" label="目前總里程（km）" required unit="km" step="1" :min="0" :error="errors.odometerKm">
+            <NumberField v-model="draft.odometerKm" :label="t('add.odometer')" required unit="km" step="1" :min="0" :error="errors.odometerKm">
               <template #action>
-                <button class="chip" type="button" @click="draft.odometerKm = prevOdo">↺ 上次 {{ fmtNum(prevOdo) }}</button>
+                <button class="chip" type="button" @click="draft.odometerKm = prevOdo">{{ t('add.previousChip', { value: fmtNum(prevOdo) }) }}</button>
               </template>
             </NumberField>
-            <NumberField v-model="tripKm" label="本次新增里程（選填）" unit="km" step="0.1" hint="輸入新增里程，會自動換算成總里程" />
+            <NumberField v-model="tripKm" :label="t('add.trip')" unit="km" step="0.1" :hint="t('add.tripHint')" />
           </div>
         </NeonCard>
 
-        <NeonCard title="B · 電池電量">
+        <NeonCard :title="t('add.sectionB')">
           <template #action>
-            <span class="gain-tag">本次充入 +{{ Math.max(0, draft.socAfter - draft.socBefore) }}%</span>
+            <span class="gain-tag">{{ t('add.gainTag', { value: Math.max(0, draft.socAfter - draft.socBefore) }) }}</span>
           </template>
           <div class="fields">
-            <SocField v-model="draft.socBefore" label="充電前 SOC" required :error="errors.socBefore" :hint="socWarning">
+            <SocField v-model="draft.socBefore" :label="t('add.socBefore')" required :error="errors.socBefore" :hint="socWarning">
               <template #action>
-                <button class="chip" type="button" @click="draft.socBefore = prevSoc">↺ 上次充電後 {{ prevSoc }}%</button>
+                <button class="chip" type="button" @click="draft.socBefore = prevSoc">{{ t('add.afterLastChip', { value: prevSoc }) }}</button>
               </template>
             </SocField>
-            <SocField v-model="draft.socAfter" label="充電後 SOC" tone="emerald" required :error="errors.socAfter" />
+            <SocField v-model="draft.socAfter" :label="t('add.socAfter')" tone="emerald" required :error="errors.socAfter" />
             <SocBar :before="draft.socBefore" :after="draft.socAfter" />
           </div>
         </NeonCard>
 
-        <NeonCard title="C · 充電資訊">
+        <NeonCard :title="t('add.sectionC')">
           <div class="fields two">
-            <NumberField v-model="draft.energyKwh" label="充電輸入電量（kWh）" required unit="kWh" step="0.1" :min="0" :error="errors.energyKwh" :hint="energyWarning" />
-            <NumberField v-model="draft.costNtd" label="充電費用（NT$）" unit="NT$" step="1" :min="0" :error="errors.costNtd" />
-            <FormField class="span-all" label="充電類型" required :error="errors.chargeType">
-              <ChargeTypeTags v-model="draft.chargeType" label="充電類型" />
+            <NumberField v-model="draft.energyKwh" :label="t('add.energy')" required unit="kWh" step="0.1" :min="0" :error="errors.energyKwh" :hint="energyWarning" />
+            <NumberField v-model="draft.costNtd" :label="t('add.cost')" unit="NT$" step="1" :min="0" :error="errors.costNtd" />
+            <FormField class="span-all" :label="t('add.chargeType')" required :error="errors.chargeType">
+              <ChargeTypeTags v-model="draft.chargeType" :label="t('add.chargeType')" />
             </FormField>
-            <FormField class="span-all" label="充電地點" :for-id="locId">
-              <ComboInput :id="locId" v-model="draft.location" :options="store.locations" :maxlength="60" placeholder="例如：台北內湖 Supercharger" />
+            <FormField class="span-all" :label="t('add.location')" :for-id="locId">
+              <ComboInput :id="locId" v-model="draft.location" :options="store.locations" :maxlength="60" :placeholder="t('add.locationPlaceholder')" />
             </FormField>
           </div>
         </NeonCard>
 
-        <NeonCard title="D · 備註">
-          <FormField label="備註" :for-id="noteId">
-            <textarea :id="noteId" v-model="draft.note" maxlength="300" placeholder="選填" />
+        <NeonCard :title="t('add.sectionD')">
+          <FormField :label="t('add.note')" :for-id="noteId">
+            <textarea :id="noteId" v-model="draft.note" maxlength="300" :placeholder="t('add.notePlaceholder')" />
           </FormField>
         </NeonCard>
       </div>
 
       <aside class="col-preview">
-        <NeonCard title="系統自動計算預覽" class="preview">
+        <NeonCard :title="t('add.preview')" class="preview">
           <ul class="pv">
             <li>
-              <span>區間行駛里程</span>
+              <span>{{ t('add.pvDistance') }}</span>
               <b><AnimatedNumber :value="preview.intervalKm" :decimals="1" :duration="500" /><small>km</small></b>
             </li>
             <li>
-              <span>SOC 推估耗電</span>
+              <span>{{ t('add.pvConsumed') }}</span>
               <b><AnimatedNumber :value="preview.consumedKwh" :decimals="1" :duration="500" /><small>kWh</small></b>
             </li>
             <li class="hl">
-              <span>平均能耗</span>
+              <span>{{ t('add.pvEfficiency') }}</span>
               <b><AnimatedNumber :value="preview.efficiencyKwhPer100Km" :decimals="2" :duration="500" /><small>kWh/100km</small></b>
             </li>
             <li class="minor">
-              <span>SOC 推估充入</span>
+              <span>{{ t('add.pvIntoBattery') }}</span>
               <b><AnimatedNumber :value="preview.estimatedChargedKwh" :decimals="1" :duration="500" /><small>kWh</small></b>
             </li>
             <li class="minor">
-              <span>本次電價</span>
+              <span>{{ t('add.pvPrice') }}</span>
               <b><AnimatedNumber :value="preview.costPerKwh" :decimals="2" :duration="500" /><small>NT$/kWh</small></b>
             </li>
           </ul>
-          <p class="basis">基準：上一筆 {{ fmtNum(prevOdo) }} km，充電後 {{ prevSoc }}%；電池容量 {{ store.settings.batteryCapacityKwh }} kWh</p>
+          <p class="basis">{{ t('add.basis', { odo: fmtNum(prevOdo), soc: prevSoc, capacity: store.settings.batteryCapacityKwh }) }}</p>
           <p v-if="serverError" class="submit-err" role="alert">{{ serverError }}</p>
-          <p v-else-if="Object.keys(errors).length" class="submit-err" role="alert">請修正標示的欄位後再儲存。</p>
+          <p v-else-if="Object.keys(errors).length" class="submit-err" role="alert">{{ t('add.fixFields') }}</p>
           <div class="actions">
-            <button class="btn primary save" type="submit" :disabled="saving">{{ saving ? '儲存中…' : isEdit ? '儲存變更' : '儲存紀錄' }}</button>
-            <button class="btn ghost" type="button" @click="router.back()">取消</button>
+            <button class="btn primary save" type="submit" :disabled="saving">{{ saving ? t('add.saving') : isEdit ? t('add.saveEdit') : t('add.saveNew') }}</button>
+            <button class="btn ghost" type="button" @click="router.back()">{{ t('common.cancel') }}</button>
           </div>
         </NeonCard>
       </aside>

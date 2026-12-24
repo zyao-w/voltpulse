@@ -1,11 +1,26 @@
+import { t } from '@/i18n'
 import type { ChargeType, ChargeTypeMeta, VehicleSettings } from '@/types'
 
 export const STORAGE_KEY = 'voltpulse:v1'
 
+/** label / shortLabel 是 getter，在 template 或 computed 內讀取時會隨語言切換更新 */
+function chargeType(value: ChargeType, color: string): ChargeTypeMeta {
+  return {
+    value,
+    color,
+    get label() {
+      return t(`chargeType.${value}.label`)
+    },
+    get shortLabel() {
+      return t(`chargeType.${value}.short`)
+    },
+  }
+}
+
 export const CHARGE_TYPES: readonly ChargeTypeMeta[] = [
-  { value: 'supercharger', label: '超級充電 Supercharger', shortLabel: '超充', color: '#ff4d6d' },
-  { value: 'public_ac', label: '公共 AC', shortLabel: 'AC', color: '#00f0ff' },
-  { value: 'public_dc', label: '公共 DC', shortLabel: 'DC', color: '#9b6dff' },
+  chargeType('supercharger', '#ff4d6d'),
+  chargeType('public_ac', '#00f0ff'),
+  chargeType('public_dc', '#9b6dff'),
 ]
 
 export const CHARGE_TYPE_MAP: Record<ChargeType, ChargeTypeMeta> = Object.fromEntries(

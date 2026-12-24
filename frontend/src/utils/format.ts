@@ -20,6 +20,11 @@ export function fmtDateShort(value: LocalDateTimeString): string {
   return `${value.slice(5, 7)}/${value.slice(8, 10)}`
 }
 
+/** `2024-12-23T10:30` → `2024/12/23` */
+export function fmtDate(value: LocalDateTimeString): string {
+  return `${value.slice(0, 4)}/${value.slice(5, 7)}/${value.slice(8, 10)}`
+}
+
 /** `2024-12-23T10:30` → `2024/12/23 10:30` */
 export function fmtDateTime(value: LocalDateTimeString): string {
   return `${value.slice(0, 4)}/${value.slice(5, 7)}/${value.slice(8, 10)} ${value.slice(11, 16)}`

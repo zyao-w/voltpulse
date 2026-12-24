@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import type {
   ChargingRecordDraft,
   ChargingRecordInput,
@@ -13,26 +14,26 @@ export function validateDraft(
 ): RecordFormErrors {
   const e: RecordFormErrors = {}
 
-  if (!draft.chargedAt) e.chargedAt = '請選擇充電日期時間'
+  if (!draft.chargedAt) e.chargedAt = t('validation.chargedAt')
 
-  if (draft.odometerKm == null) e.odometerKm = '請輸入目前總里程'
-  else if (draft.odometerKm < 0) e.odometerKm = '里程不可為負數'
+  if (draft.odometerKm == null) e.odometerKm = t('validation.odometerRequired')
+  else if (draft.odometerKm < 0) e.odometerKm = t('validation.odometerNegative')
   else if (draft.odometerKm < ctx.previousOdometerKm)
-    e.odometerKm = `不可小於上一筆里程 ${ctx.previousOdometerKm.toLocaleString('en-US')} km`
+    e.odometerKm = t('validation.odometerBelowPrevious', { value: ctx.previousOdometerKm.toLocaleString('en-US') })
   else if (ctx.nextOdometerKm != null && draft.odometerKm > ctx.nextOdometerKm)
-    e.odometerKm = `不可大於下一筆里程 ${ctx.nextOdometerKm.toLocaleString('en-US')} km`
+    e.odometerKm = t('validation.odometerAboveNext', { value: ctx.nextOdometerKm.toLocaleString('en-US') })
 
-  if (!isPercent(draft.socBefore)) e.socBefore = 'SOC 需介於 0–100%'
-  if (!isPercent(draft.socAfter)) e.socAfter = 'SOC 需介於 0–100%'
+  if (!isPercent(draft.socBefore)) e.socBefore = t('validation.socRange')
+  if (!isPercent(draft.socAfter)) e.socAfter = t('validation.socRange')
   else if (!e.socBefore && draft.socAfter <= draft.socBefore)
-    e.socAfter = '充電後 SOC 必須高於充電前 SOC'
+    e.socAfter = t('validation.socAfterHigher')
 
-  if (draft.energyKwh == null) e.energyKwh = '請輸入充電電量'
-  else if (draft.energyKwh <= 0) e.energyKwh = '電量必須大於 0'
+  if (draft.energyKwh == null) e.energyKwh = t('validation.energyRequired')
+  else if (draft.energyKwh <= 0) e.energyKwh = t('validation.energyPositive')
 
-  if (draft.costNtd != null && draft.costNtd < 0) e.costNtd = '費用不可為負數'
+  if (draft.costNtd != null && draft.costNtd < 0) e.costNtd = t('validation.costNegative')
 
-  if (!draft.chargeType) e.chargeType = '請選擇充電類型'
+  if (!draft.chargeType) e.chargeType = t('validation.chargeType')
 
   return e
 }

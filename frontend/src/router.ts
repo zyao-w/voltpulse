@@ -4,7 +4,8 @@ import { useChargingStore } from './stores/charging'
 
 declare module 'vue-router' {
   interface RouteMeta {
-    title?: string
+    /** titles.* 的 key，用來設定分頁標題 */
+    titleKey?: 'login' | 'dashboard' | 'add' | 'edit' | 'history' | 'analytics' | 'settings'
     /** true 代表不需要登入 */
     public?: boolean
   }
@@ -13,13 +14,13 @@ declare module 'vue-router' {
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { title: '登入', public: true } },
-    { path: '/', name: 'dashboard', component: () => import('./views/DashboardView.vue'), meta: { title: 'Dashboard' } },
-    { path: '/add', name: 'add', component: () => import('./views/AddRecordView.vue'), meta: { title: '新增充電紀錄' } },
-    { path: '/records/:id/edit', name: 'edit', component: () => import('./views/AddRecordView.vue'), props: true, meta: { title: '編輯充電紀錄' } },
-    { path: '/history', name: 'history', component: () => import('./views/HistoryView.vue'), meta: { title: '充電歷史' } },
-    { path: '/analytics', name: 'analytics', component: () => import('./views/AnalyticsView.vue'), meta: { title: '統計分析' } },
-    { path: '/settings', name: 'settings', component: () => import('./views/SettingsView.vue'), meta: { title: '設定' } },
+    { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { titleKey: 'login', public: true } },
+    { path: '/', name: 'dashboard', component: () => import('./views/DashboardView.vue'), meta: { titleKey: 'dashboard' } },
+    { path: '/add', name: 'add', component: () => import('./views/AddRecordView.vue'), meta: { titleKey: 'add' } },
+    { path: '/records/:id/edit', name: 'edit', component: () => import('./views/AddRecordView.vue'), props: true, meta: { titleKey: 'edit' } },
+    { path: '/history', name: 'history', component: () => import('./views/HistoryView.vue'), meta: { titleKey: 'history' } },
+    { path: '/analytics', name: 'analytics', component: () => import('./views/AnalyticsView.vue'), meta: { titleKey: 'analytics' } },
+    { path: '/settings', name: 'settings', component: () => import('./views/SettingsView.vue'), meta: { titleKey: 'settings' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior: () => ({ top: 0 }),

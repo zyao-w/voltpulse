@@ -9,6 +9,7 @@ import NeonCard from '@/components/NeonCard.vue'
 import RingGauge from '@/components/RingGauge.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useChargingStore } from '@/stores/charging'
+import { t } from '@/i18n'
 import { fmtDateTime } from '@/utils/format'
 
 const store = useChargingStore()
@@ -22,7 +23,7 @@ async function loadDemo() {
   try {
     await store.loadDemo()
   } catch (e) {
-    demoError.value = e instanceof ApiError ? e.message : '載入失敗，請稍後再試'
+    demoError.value = e instanceof ApiError ? e.message : t('errors.demoFailed')
   } finally {
     demoBusy.value = false
   }
@@ -32,7 +33,7 @@ const labels = computed(() => months.value.map((m) => m.label))
 const distanceData = computed(() => months.value.map((m) => ({ label: m.label, value: Math.round(m.distanceKm) })))
 const costData = computed(() => months.value.map((m) => ({ label: m.label, value: Math.round(m.costNtd) })))
 const efficiencySeries = computed(() => [
-  { name: '能耗', color: '#00e599', values: months.value.map((m) => (m.efficiency == null ? null : Math.round(m.efficiency * 100) / 100)) },
+  { name: t('charts.efficiency'), color: '#00e599', values: months.value.map((m) => (m.efficiency == null ? null : Math.round(m.efficiency * 100) / 100)) },
 ])
 </script>
 
@@ -41,16 +42,16 @@ const efficiencySeries = computed(() => [
     <div class="page-title">
       <div>
         <h1>DASHBOARD</h1>
-        <p>車輛整體使用狀況</p>
+        <p>{{ t('dashboard.subtitle') }}</p>
       </div>
     </div>
 
     <div v-if="s.recordCount === 0" class="empty-state neon">
-      <h3>還沒有充電紀錄</h3>
-      <p>新增第一筆紀錄，或先載入範例資料看看效果。</p>
+      <h3>{{ t('dashboard.emptyTitle') }}</h3>
+      <p>{{ t('dashboard.emptyBody') }}</p>
       <div class="cta">
-        <RouterLink to="/add" class="btn primary">＋ 新增充電紀錄</RouterLink>
-        <button class="btn" type="button" :disabled="demoBusy" @click="loadDemo">{{ demoBusy ? '載入中…' : '載入範例資料' }}</button>
+        <RouterLink to="/add" class="btn primary">{{ t('common.addRecord') }}</RouterLink>
+        <button class="btn" type="button" :disabled="demoBusy" @click="loadDemo">{{ demoBusy ? t('common.loadingDemo') : t('common.loadDemo') }}</button>
       </div>
       <p v-if="demoError" class="demo-err" role="alert">{{ demoError }}</p>
     </div>
@@ -60,33 +61,33 @@ const efficiencySeries = computed(() => [
         <div class="hero-in">
           <div class="hero-main">
             <h2 class="car">{{ s.vehicleName }}</h2>
-            <p class="odo-label">目前總里程</p>
+            <p class="odo-label">{{ t('dashboard.odometer') }}</p>
             <p class="odo">
               <AnimatedNumber :value="s.currentOdometerKm" :duration="1400" /><small>km</small>
             </p>
-            <p v-if="s.latestChargedAt" class="last">最近充電 {{ fmtDateTime(s.latestChargedAt) }}　共 {{ s.recordCount }} 筆紀錄</p>
+            <p v-if="s.latestChargedAt" class="last">{{ t('dashboard.lastCharge', { at: fmtDateTime(s.latestChargedAt) }) }}　{{ t('dashboard.records', { count: s.recordCount }, s.recordCount) }}</p>
           </div>
-          <RingGauge :value="s.latestSocPercent" label="最新 SOC" :size="150" />
+          <RingGauge :value="s.latestSocPercent" :label="t('dashboard.latestSoc')" :size="150" />
         </div>
       </NeonCard>
 
       <div class="stats grid">
-        <StatCard label="累積充電量" tag="ENERGY" :value="s.totalEnergyKwh" :decimals="1" unit="kWh" accent="emerald" />
-        <StatCard label="累積充電費用" tag="COST" :value="s.totalCostNtd" prefix="NT$" accent="violet" />
-        <StatCard label="平均能耗" tag="EFF" :value="s.avgEfficiency" :decimals="2" unit="kWh/100km" accent="cyan" />
-        <StatCard label="平均每公里成本" tag="NT$/KM" :value="s.costPerKm" :decimals="2" prefix="NT$" unit="/km" accent="emerald" />
-        <StatCard label="本月行駛里程" tag="MONTH" :value="s.monthDistanceKm" unit="km" accent="cyan" />
-        <StatCard label="本月充電費用" tag="MONTH" :value="s.monthCostNtd" prefix="NT$" accent="violet" />
+        <StatCard :label="t('dashboard.totalEnergy')" tag="ENERGY" :value="s.totalEnergyKwh" :decimals="1" unit="kWh" accent="emerald" />
+        <StatCard :label="t('dashboard.totalCost')" tag="COST" :value="s.totalCostNtd" prefix="NT$" accent="violet" />
+        <StatCard :label="t('dashboard.avgEfficiency')" tag="EFF" :value="s.avgEfficiency" :decimals="2" unit="kWh/100km" accent="cyan" />
+        <StatCard :label="t('dashboard.costPerKm')" tag="NT$/KM" :value="s.costPerKm" :decimals="2" prefix="NT$" unit="/km" accent="emerald" />
+        <StatCard :label="t('dashboard.monthDistance')" tag="MONTH" :value="s.monthDistanceKm" unit="km" accent="cyan" />
+        <StatCard :label="t('dashboard.monthCost')" tag="MONTH" :value="s.monthCostNtd" prefix="NT$" accent="violet" />
       </div>
 
       <div class="charts grid">
-        <NeonCard title="每月行駛里程" subtitle="km · 近 6 個月">
+        <NeonCard :title="t('dashboard.chartDistance')" :subtitle="t('dashboard.chartDistanceSub')">
           <BarChart :data="distanceData" unit="km" color="#00f0ff" />
         </NeonCard>
-        <NeonCard title="每月能耗趨勢" subtitle="kWh/100km · 近 6 個月">
+        <NeonCard :title="t('dashboard.chartEfficiency')" :subtitle="t('dashboard.chartEfficiencySub')">
           <LineChart :labels="labels" :series="efficiencySeries" unit="kWh/100km" :decimals="2" :zero-based="false" />
         </NeonCard>
-        <NeonCard title="每月充電費用" subtitle="NT$ · 近 6 個月">
+        <NeonCard :title="t('dashboard.chartCost')" :subtitle="t('dashboard.chartCostSub')">
           <BarChart :data="costData" unit="NT$" prefix="NT$" color="#9b6dff" color-end="#00f0ff" />
         </NeonCard>
       </div>

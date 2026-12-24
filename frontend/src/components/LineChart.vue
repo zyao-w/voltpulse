@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { LineSeries } from '@/types'
 import { niceScale, scaleTicks, smoothPath, textWidth, uid, type Point } from '@/utils/chart'
+import { t } from '@/i18n'
 import { fmtNum } from '@/utils/format'
 
 const props = withDefaults(
@@ -34,6 +35,8 @@ const scale = computed(() => {
   return niceScale(props.zeroBased ? 0 : lo - pad, hi + pad)
 })
 const ticks = computed(() => scaleTicks(scale.value))
+/** 月份太多時，每隔幾個才顯示標籤，避免擠在一起 */
+const labelStep = computed(() => Math.max(1, Math.ceil(props.labels.length / 12)))
 const hasData = computed(() => props.series.some((s) => s.values.some((v) => v != null)))
 
 const xAt = (i: number) =>
@@ -100,7 +103,9 @@ const tip = computed(() => {
           <line :x1="PAD.l" :x2="W - PAD.r" :y1="yAt(t)" :y2="yAt(t)" />
           <text :x="PAD.l - 8" :y="yAt(t) + 4" text-anchor="end">{{ tickText(t) }}</text>
         </g>
-        <text v-for="(l, i) in labels" :key="i" :x="xAt(i)" :y="H - 10" text-anchor="middle">{{ l }}</text>
+        <template v-for="(l, i) in labels" :key="i">
+          <text v-if="i % labelStep === 0" :x="xAt(i)" :y="H - 10" text-anchor="middle">{{ l }}</text>
+        </template>
       </g>
 
       <g v-if="hasData">
@@ -132,7 +137,7 @@ const tip = computed(() => {
           </g>
         </g>
       </g>
-      <text v-else :x="W / 2" :y="H / 2" text-anchor="middle" class="empty">尚無資料</text>
+      <text v-else :x="W / 2" :y="H / 2" text-anchor="middle" class="empty">{{ t('charts.noData') }}</text>
 
       <g v-if="hover != null && tip">
         <line :x1="xAt(hover)" :x2="xAt(hover)" :y1="PAD.t" :y2="baseY" class="guide" />

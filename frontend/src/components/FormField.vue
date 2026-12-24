@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+
 defineProps<{ label: string; forId?: string; required?: boolean; error?: string; hint?: string }>()
 </script>
 
@@ -6,7 +8,7 @@ defineProps<{ label: string; forId?: string; required?: boolean; error?: string;
   <div class="field" :class="{ invalid: !!error }">
     <div class="field-head">
       <label :for="forId" class="field-label">
-        {{ label }}<em v-if="required" aria-label="必填">*</em>
+        {{ label }}<em v-if="required" :aria-label="t('common.required')">*</em>
       </label>
       <slot name="action" />
     </div>

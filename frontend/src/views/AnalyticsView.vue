@@ -1,30 +1,44 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BarChart from '@/components/BarChart.vue'
 import DonutChart from '@/components/DonutChart.vue'
 import LineChart from '@/components/LineChart.vue'
 import NeonCard from '@/components/NeonCard.vue'
+import SegmentedTabs from '@/components/SegmentedTabs.vue'
 import StatCard from '@/components/StatCard.vue'
+import { currentLocale, t } from '@/i18n'
 import { useChargingStore } from '@/stores/charging'
-import { fmtDateShort } from '@/utils/format'
+import type { AnalyticsPeriod } from '@/types'
+import { buildAnalytics, buildChargeTypeStats, buildPeriodMonthlyStats, filterByPeriod } from '@/utils/calc'
+import { fmtDate } from '@/utils/format'
 
 const store = useChargingStore()
-const a = computed(() => store.analytics)
-const months = computed(() => store.monthly12)
+
+const period = ref<AnalyticsPeriod>('thisYear')
+const periodOptions = computed(() => [
+  { value: 'thisYear' as const, label: t('analytics.periodThisYear') },
+  { value: 'lastYear' as const, label: t('analytics.periodLastYear') },
+  { value: 'all' as const, label: t('analytics.periodAll') },
+])
+
+/** 目前期間內的紀錄與所有衍生統計 */
+const records = computed(() => filterByPeriod(store.enriched, period.value))
+const a = computed(() => buildAnalytics(records.value))
+const months = computed(() => buildPeriodMonthlyStats(store.enriched, period.value, new Date(), currentLocale()))
 const labels = computed(() => months.value.map((m) => m.label))
-const types = computed(() => store.chargeTypeStats)
+const types = computed(() => buildChargeTypeStats(records.value))
 
 const distanceSeries = computed(() => [
-  { name: '行駛里程', color: '#00f0ff', values: months.value.map((m) => Math.round(m.distanceKm)) },
+  { name: t('charts.distance'), color: '#00f0ff', values: months.value.map((m) => Math.round(m.distanceKm)) },
 ])
 const efficiencySeries = computed(() => [
-  { name: '能耗', color: '#00e599', values: months.value.map((m) => (m.efficiency == null ? null : Math.round(m.efficiency * 100) / 100)) },
+  { name: t('charts.efficiency'), color: '#00e599', values: months.value.map((m) => (m.efficiency == null ? null : Math.round(m.efficiency * 100) / 100)) },
 ])
 const costData = computed(() => months.value.map((m) => ({ label: m.label, value: Math.round(m.costNtd) })))
-const typeSlices = computed(() => types.value.filter((t) => t.count > 0).map((t) => ({ label: t.label, value: t.count, color: t.color })))
+const typeSlices = computed(() => types.value.filter((x) => x.count > 0).map((x) => ({ label: x.label, value: x.count, color: x.color })))
 const typeCostData = computed(() =>
-  types.value.filter((t) => t.avgCostPerKwh != null).map((t) => ({ label: t.label, value: Math.round((t.avgCostPerKwh ?? 0) * 100) / 100, color: t.color })),
+  types.value.filter((x) => x.avgCostPerKwh != null).map((x) => ({ label: x.label, value: Math.round((x.avgCostPerKwh ?? 0) * 100) / 100, color: x.color })),
 )
 const hasRecords = computed(() => store.records.length > 0)
 </script>
@@ -34,42 +48,47 @@ const hasRecords = computed(() => store.records.length > 0)
     <div class="page-title">
       <div>
         <h1>ANALYTICS</h1>
-        <p>累積統計與趨勢分析</p>
+        <p>{{ t('analytics.subtitle') }}</p>
       </div>
+      <SegmentedTabs v-if="hasRecords" v-model="period" :options="periodOptions" :label="t('analytics.periodAria')" />
     </div>
 
     <div v-if="!hasRecords" class="empty-state">
-      <h3>尚無資料可分析</h3>
-      <RouterLink to="/add" class="btn primary">＋ 新增充電紀錄</RouterLink>
+      <h3>{{ t('analytics.emptyTitle') }}</h3>
+      <RouterLink to="/add" class="btn primary">{{ t('common.addRecord') }}</RouterLink>
+    </div>
+
+    <div v-else-if="records.length === 0" class="empty-state">
+      <h3>{{ t('analytics.periodEmpty') }}</h3>
     </div>
 
     <template v-else>
       <div class="stats grid">
-        <StatCard label="累積行駛里程" tag="DIST" :value="a.totalDistanceKm" unit="km" accent="cyan" />
-        <StatCard label="累積充電量" tag="ENERGY" :value="a.totalEnergyKwh" :decimals="1" unit="kWh" accent="emerald" />
-        <StatCard label="平均電價" tag="NT$/KWH" :value="a.avgCostPerKwh" :decimals="2" prefix="NT$" unit="/kWh" accent="violet" />
-        <StatCard label="平均每公里成本" tag="NT$/KM" :value="a.costPerKm" :decimals="2" prefix="NT$" unit="/km" accent="emerald" />
-        <StatCard label="單次最高能耗" tag="MAX" :value="a.maxEfficiency?.value ?? null" :decimals="2" unit="kWh/100km" accent="coral" />
-        <StatCard label="單次最低能耗" tag="MIN" :value="a.minEfficiency?.value ?? null" :decimals="2" unit="kWh/100km" accent="emerald" />
+        <StatCard :label="t('analytics.totalDistance')" tag="DIST" :value="a.totalDistanceKm" unit="km" accent="cyan" />
+        <StatCard :label="t('analytics.totalEnergy')" tag="ENERGY" :value="a.totalEnergyKwh" :decimals="1" unit="kWh" accent="emerald" />
+        <StatCard :label="t('analytics.avgPrice')" tag="NT$/KWH" :value="a.avgCostPerKwh" :decimals="2" prefix="NT$" unit="/kWh" accent="violet" />
+        <StatCard :label="t('analytics.costPerKm')" tag="NT$/KM" :value="a.costPerKm" :decimals="2" prefix="NT$" unit="/km" accent="emerald" />
+        <StatCard :label="t('analytics.maxEfficiency')" tag="MAX" :value="a.maxEfficiency?.value ?? null" :decimals="2" unit="kWh/100km" accent="coral" />
+        <StatCard :label="t('analytics.minEfficiency')" tag="MIN" :value="a.minEfficiency?.value ?? null" :decimals="2" unit="kWh/100km" accent="emerald" />
       </div>
       <p v-if="a.maxEfficiency && a.minEfficiency" class="note">
-        最高 {{ fmtDateShort(a.maxEfficiency.chargedAt) }}　·　最低 {{ fmtDateShort(a.minEfficiency.chargedAt) }}
+        {{ t('analytics.extremes', { max: fmtDate(a.maxEfficiency.chargedAt), min: fmtDate(a.minEfficiency.chargedAt) }) }}
       </p>
 
       <div class="charts grid">
-        <NeonCard title="月度里程趨勢" subtitle="km · 近 12 個月">
+        <NeonCard :title="t('analytics.trendDistance')" :subtitle="t('analytics.trendDistanceSub')">
           <LineChart :labels="labels" :series="distanceSeries" unit="km" />
         </NeonCard>
-        <NeonCard title="月度能耗趨勢" subtitle="kWh/100km · 近 12 個月">
+        <NeonCard :title="t('analytics.trendEfficiency')" :subtitle="t('analytics.trendEfficiencySub')">
           <LineChart :labels="labels" :series="efficiencySeries" unit="kWh/100km" :decimals="2" :zero-based="false" />
         </NeonCard>
-        <NeonCard title="月度充電費用" subtitle="NT$ · 近 12 個月">
+        <NeonCard :title="t('analytics.monthlyCost')" :subtitle="t('analytics.monthlyCostSub')">
           <BarChart :data="costData" unit="NT$" prefix="NT$" color="#9b6dff" color-end="#00f0ff" />
         </NeonCard>
-        <NeonCard title="充電類型比例" subtitle="依充電次數">
-          <DonutChart :slices="typeSlices" center-label="總次數" unit="次" />
+        <NeonCard :title="t('analytics.typeShare')" :subtitle="t('analytics.typeShareSub')">
+          <DonutChart :slices="typeSlices" :center-label="t('analytics.centerLabel')" :unit="t('charts.countUnit')" />
         </NeonCard>
-        <NeonCard title="超充成本比較" subtitle="各類型平均電價 NT$/kWh">
+        <NeonCard :title="t('analytics.priceCompare')" :subtitle="t('analytics.priceCompareSub')">
           <BarChart :data="typeCostData" unit="NT$/kWh" prefix="NT$" :decimals="2" />
         </NeonCard>
       </div>

@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.i18n import msg
 
 DEFAULT_SETTINGS = schemas.VehicleSettingsSchema(
     name="Model Y Performance",
@@ -70,7 +71,7 @@ def list_records(
 def get_record_or_404(db: Session, record_id: str) -> models.ChargingRecord:
     record = db.get(models.ChargingRecord, record_id)
     if record is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="找不到這筆充電紀錄")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=msg("record.not_found"))
     return record
 
 
@@ -92,11 +93,11 @@ def _check_position(db: Session, data: schemas.RecordInput, exclude_id: str | No
     """里程必須落在前後兩筆紀錄之間（沒有前一筆時以初始里程為下限）。"""
     previous, following = _neighbors(db, data.charged_at, exclude_id)
     floor = previous.odometer_km if previous else get_settings(db).initial_odometer_km
-    label = "上一筆" if previous else "初始"
     if data.odometer_km < floor:
-        raise invalid("odometerKm", f"不可小於{label}里程 {floor:g} km")
+        key = "record.odometer_below_previous" if previous else "record.odometer_below_initial"
+        raise invalid("odometerKm", msg(key, value=f"{floor:g}"))
     if following and data.odometer_km > following.odometer_km:
-        raise invalid("odometerKm", f"不可大於下一筆里程 {following.odometer_km:g} km")
+        raise invalid("odometerKm", msg("record.odometer_above_next", value=f"{following.odometer_km:g}"))
 
 
 def _apply(row: models.ChargingRecord, data: schemas.RecordInput) -> None:
@@ -155,13 +156,16 @@ def import_data(db: Session, payload: schemas.DataImport) -> int:
     """以匯入內容完整取代目前資料；任何一筆不合法就整批拒絕。"""
     ids = [r.id for r in payload.records if r.id]
     if len(ids) != len(set(ids)):
-        raise invalid("records", "匯入資料中有重複的 id")
+        raise invalid("records", msg("import.duplicate_id"))
 
     ordered = sorted(payload.records, key=lambda r: (r.charged_at, r.odometer_km))
     floor = payload.settings.initial_odometer_km
     for r in ordered:
         if r.odometer_km < floor:
-            raise invalid("records", f"{r.charged_at} 的里程 {r.odometer_km:g} km 小於前一筆（或初始）里程 {floor:g} km")
+            raise invalid(
+                "records",
+                msg("import.odometer_order", at=r.charged_at, odometer=f"{r.odometer_km:g}", floor=f"{floor:g}"),
+            )
         floor = r.odometer_km
 
     try:

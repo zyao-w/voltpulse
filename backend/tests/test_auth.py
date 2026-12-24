@@ -116,3 +116,39 @@ def test_invalid_or_missing_client_ip_header_falls_back_to_peer(settings):
             assert _login_from(c, ip).status_code == 401
         assert _login_from(c, "bogus", PASSWORD).status_code == 429  # 連線來源已被鎖
         assert _login_from(c, "203.0.113.7", PASSWORD).status_code == 200  # 合法的另一個 IP 不受影響
+
+
+def test_error_messages_follow_accept_language(settings):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    off = settings.model_copy(update={"login_throttle_enabled": False})  # 避免多次嘗試被鎖住
+    with TestClient(create_app(off)) as raw_client:
+        _check_language(raw_client)
+
+
+def _check_language(raw_client):
+    body = {"username": USERNAME, "password": "wrong-password"}
+    zh = raw_client.post("/api/auth/login", json=body, headers={"Accept-Language": "zh-TW"})
+    en = raw_client.post("/api/auth/login", json=body, headers={"Accept-Language": "en"})
+    none = raw_client.post("/api/auth/login", json=body)
+    fr = raw_client.post("/api/auth/login", json=body, headers={"Accept-Language": "fr-FR,fr;q=0.9"})
+    assert zh.json()["detail"] == "帳號或密碼錯誤"
+    assert en.json()["detail"] == "Incorrect username or password"
+    assert none.json()["detail"] == en.json()["detail"] == fr.json()["detail"]  # 不支援的語言用英文
+
+    zh_unauth = raw_client.get("/api/records", headers={"Accept-Language": "zh-Hant-TW,zh;q=0.9"})
+    assert zh_unauth.json()["detail"] == "未登入或憑證無效"
+
+
+def test_validation_messages_follow_accept_language(client):
+    from tests.conftest import record
+
+    client.post("/api/records", json=record(odometerKm=1000))
+    bad = record(chargedAt="2026-12-05T10:00", odometerKm=900)
+    zh = client.post("/api/records", json=bad, headers={"Accept-Language": "zh-TW"})
+    en = client.post("/api/records", json=bad, headers={"Accept-Language": "en"})
+    assert zh.json()["detail"][0]["msg"] == "不可小於上一筆里程 1000 km"
+    assert en.json()["detail"][0]["msg"] == "Cannot be lower than the previous record (1000 km)"
+    assert client.get("/api/records/nope", headers={"Accept-Language": "zh-TW"}).json()["detail"] == "找不到這筆充電紀錄"
