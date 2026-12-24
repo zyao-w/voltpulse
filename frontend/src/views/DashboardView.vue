@@ -102,7 +102,9 @@ const efficiencySeries = computed(() => [
 .odo { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 8vw, 3.8rem); line-height: 1.15; color: var(--cyan); text-shadow: 0 0 24px rgba(0, 240, 255, 0.42); }
 .odo small { margin-left: 10px; font-size: 1rem; color: var(--muted); text-shadow: none; }
 .last { margin: 8px 0 0; font-size: 0.78rem; color: var(--muted); }
-.stats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-bottom: 14px; }
+.stats { grid-template-columns: 1fr; margin-bottom: 14px; }
+@media (min-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 820px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 .charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .empty-state.neon { border: 1px dashed rgba(0, 240, 255, 0.4); border-radius: 14px; background: rgba(8, 14, 30, 0.6); }
 .demo-err { margin: 12px 0 0; font-size: 0.85rem; color: var(--coral); }

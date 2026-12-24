@@ -78,7 +78,9 @@ const hasRecords = computed(() => store.records.length > 0)
 </template>
 
 <style scoped>
-.stats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-bottom: 8px; }
+.stats { grid-template-columns: 1fr; margin-bottom: 8px; }
+@media (min-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 820px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 .note { margin: 0 0 14px; font-size: 0.75rem; color: var(--muted); }
 .charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 </style>
