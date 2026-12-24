@@ -143,10 +143,6 @@ When the two run on different domains, three things must agree: the backend's `C
 - Behind another reverse proxy, set `FORWARDED_ALLOW_IPS` to the proxy's IP so uvicorn trusts `X-Forwarded-For`. Never set it to `*` when the backend is directly reachable.
 - The frontend keeps the token in `localStorage`, which any cross-site scripting bug could read. The app loads no third-party scripts, which limits that risk.
 
-## Migrating old local data
-
-Earlier versions kept data in the browser's `localStorage`. After you sign in, **Settings → Data management** shows an **Upload to server** button if such data exists. You can also import a JSON file exported from the app.
-
 ## API overview
 
 All endpoints live under `/api`. Everything except `health` and `auth/login` requires `Authorization: Bearer <token>`. Interactive docs are at `/docs`.

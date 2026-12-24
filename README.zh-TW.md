@@ -143,9 +143,6 @@ docker run -p 8080:8080 voltpulse-frontend
 - 放在其他反向代理後面時，把 `FORWARDED_ALLOW_IPS` 設成代理的 IP，讓 uvicorn 採用 `X-Forwarded-For`。後端可以被直接連到時，不要設成 `*`。
 - 前端把 token 存在 `localStorage`，任何跨站腳本漏洞都讀得到它。這個 App 不載入第三方腳本，可以降低風險。
 
-## 搬移舊的本機資料
-
-舊版把資料存在瀏覽器的 `localStorage`。登入後，如果還有這種資料，「設定 → 資料管理」會出現「上傳到伺服器」按鈕。你也可以匯入從 App 匯出的 JSON 檔。
 
 ## API 概覽
 
