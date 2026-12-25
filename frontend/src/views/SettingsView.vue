@@ -226,7 +226,8 @@ function ask(kind: Exclude<Pending, null>) {
 </template>
 
 <style scoped>
-.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+/* 每張卡片固定獨佔一列；寬螢幕限制寬度，表單才不會被拉得太長 */
+.cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 .fields { display: grid; gap: 16px; }
 .row { display: flex; align-items: center; gap: 14px; }
 .ok { color: var(--emerald); font-size: 0.85rem; text-shadow: 0 0 8px var(--emerald); }

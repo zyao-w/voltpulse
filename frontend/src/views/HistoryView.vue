@@ -89,7 +89,7 @@ async function confirmDelete() {
 
     <div v-if="store.records.length === 0" class="empty-state">
       <h3>{{ t('history.emptyTitle') }}</h3>
-      <RouterLink to="/add" class="btn primary">＋ 新增充電紀錄</RouterLink>
+      <RouterLink to="/add" class="btn primary">({{ t('common.addRecord') }})</RouterLink>
     </div>
     <div v-else-if="list.length === 0" class="empty-state"><h3>{{ t('history.noMatch') }}</h3></div>
 
